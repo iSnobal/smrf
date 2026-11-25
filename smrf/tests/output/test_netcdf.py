@@ -6,10 +6,11 @@ import numpy as np
 import numpy.testing as npt
 import pandas as pd
 
-from smrf.framework.model_framework import SMRF
 from smrf.distribute import AirTemperature, CloudFactor
+from smrf.framework.model_framework import SMRF
 from smrf.output.output_netcdf import OutputNetcdf
 from smrf.tests.smrf_test_case import SMRFTestCase
+from smrf.tests.tolerances import GOLD_RTOL
 from smrf.version import __version__ as SMRF_VERSION
 
 
@@ -77,7 +78,9 @@ class TestOutputNetCDF(SMRFTestCase):
 
         with nc.Dataset(self.writer.file_name("air_temp")) as out_file:
             filters = out_file.variables["air_temp"].filters()
-            self.assertEqual({"compressor": "blosc_zstd", "shuffle": 1}, filters["blosc"])
+            self.assertEqual(
+                {"compressor": "blosc_zstd", "shuffle": 1}, filters["blosc"]
+            )
             self.assertEqual(5, filters["complevel"])
 
     def test_set_compression_threads(self):
@@ -117,7 +120,7 @@ class TestOutputNetCDF(SMRFTestCase):
 
         file_times, data = self.read_air_temp()
         npt.assert_equal(file_times, [0])
-        npt.assert_allclose(data, [array], atol=self.VARIABLE_TOLERANCE)
+        npt.assert_allclose(data, [array], atol=GOLD_RTOL)
 
     def test_output_existing_file(self):
         self.writer.output(self.smrf.date_time[0])
@@ -150,7 +153,7 @@ class TestOutputNetCDF(SMRFTestCase):
         file_times, data = self.read_air_temp()
         npt.assert_equal(file_times, [0, 1])
         npt.assert_allclose(
-            data, [np.full(shape, 6.0), np.full(shape, 5.0)], atol=self.VARIABLE_TOLERANCE
+            data, [np.full(shape, 6.0), np.full(shape, 5.0)], atol=GOLD_RTOL
         )
 
     def test_output_none(self):
@@ -168,9 +171,7 @@ class TestOutputNetCDF(SMRFTestCase):
         self.writer.close()
 
         _, data = self.read_air_temp()
-        npt.assert_allclose(
-            data, [array * self.smrf.topo.mask], atol=self.VARIABLE_TOLERANCE
-        )
+        npt.assert_allclose(data, [array * self.smrf.topo.mask], atol=GOLD_RTOL)
 
     def test_output_sync_on_new_date(self):
         start = self.smrf.date_time[0]
