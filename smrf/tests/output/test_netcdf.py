@@ -72,6 +72,14 @@ class TestOutputNetCDF(SMRFTestCase):
                 out_file.variables["air_temp"].chunking(),
             )
 
+    def test_netcdf_compression(self):
+        self.writer.close()
+
+        with nc.Dataset(self.writer.file_name("air_temp")) as out_file:
+            filters = out_file.variables["air_temp"].filters()
+            self.assertEqual({"compressor": "blosc_zstd", "shuffle": 1}, filters["blosc"])
+            self.assertEqual(5, filters["complevel"])
+
     def test_netcdf_precision(self):
         self.writer.out_config["netcdf_output_precision"] = "double"
 

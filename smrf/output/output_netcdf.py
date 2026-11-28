@@ -23,13 +23,11 @@ class OutputNetcdf:
     COMPRESSION = MappingProxyType(
         {
             "compression": "blosc_zstd",
-            "shuffle": True,
+            "blosc_shuffle": 1,
             "complevel": 5,
         }
     )
-    COORD_COMPRESSION = MappingProxyType(
-        {"compression": "zlib", "complevel": 4}
-    )
+    COORD_COMPRESSION = MappingProxyType({"compression": "zlib", "complevel": 4})
     DIMENSIONS = ("time", "y", "x")
     LEAST_SIGNIFICANT_DIGITS = 4
 
@@ -192,7 +190,9 @@ class OutputNetcdf:
                 module.OUTPUT_VARIABLES[nc_variable]["long_name"]
             ),
         )
-        new_file.setncattr_string("history", f"[{self.create_time}] Create netCDF4 file")
+        new_file.setncattr_string(
+            "history", f"[{self.create_time}] Create netCDF4 file"
+        )
         new_file = add_proj(new_file, map_meta=self.map_meta)
 
         new_file.variables["y"][:] = self.topo_y
