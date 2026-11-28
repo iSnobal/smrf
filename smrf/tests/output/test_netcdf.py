@@ -63,6 +63,15 @@ class TestOutputNetCDF(SMRFTestCase):
             self.assertEqual(SMRF_VERSION, out_file.getncattr("SMRF_version"))
             self.assertTrue(out_file.variables["air_temp"].dtype == np.float32)
 
+    def test_netcdf_chunks(self):
+        self.writer.close()
+
+        with nc.Dataset(self.writer.file_name("air_temp")) as out_file:
+            self.assertEqual(
+                [1, self.smrf.topo.ny, self.smrf.topo.nx],
+                out_file.variables["air_temp"].chunking(),
+            )
+
     def test_netcdf_precision(self):
         self.writer.out_config["netcdf_output_precision"] = "double"
 

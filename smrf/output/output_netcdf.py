@@ -159,6 +159,8 @@ class OutputNetcdf:
             nc_variable,
             self.out_config["netcdf_output_precision"],
             self.DIMENSIONS,
+            # One chunk per time step over the whole grid
+            chunksizes=(1, self.topo_y.shape[0], self.topo_x.shape[0]),
             least_significant_digit=self.LEAST_SIGNIFICANT_DIGITS,
             **self.COMPRESSION,
         )  # type: ignore
