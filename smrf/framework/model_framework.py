@@ -398,14 +398,18 @@ class SMRF:
                 self.distribute[v].initialize(self.data.metadata)
 
         # Distribute the data
-        for output_count, t in enumerate(self.date_time):
-            startTime = datetime.now(tz=self.time_zone)
+        try:
+            for output_count, t in enumerate(self.date_time):
+                startTime = datetime.now(tz=self.time_zone)
 
-            self.distribute_single_timestep(t)
-            self.output(t)
+                self.distribute_single_timestep(t)
+                self.output(t)
 
-            telapsed = datetime.now(tz=self.time_zone) - startTime
-            self._logger.debug(f"{telapsed.total_seconds():.2f} seconds for time step")
+                telapsed = datetime.now(tz=self.time_zone) - startTime
+                self._logger.debug(f"{telapsed.total_seconds():.2f} seconds for time step")
+        finally:
+            # Close the output files, which writes the remaining data to disk
+            self.output_writer.close()
 
         # Close all opened source files
         for v in self.distribute:
