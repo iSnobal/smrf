@@ -28,6 +28,8 @@ class OutputNetcdf:
         }
     )
     COORD_COMPRESSION = MappingProxyType({"compression": "zlib", "complevel": 4})
+    # Environment variable that sets the number of threads for blosc compression
+    BLOSC_THREADS_ENV = "BLOSC_NTHREADS"
     DIMENSIONS = ("time", "y", "x")
     LEAST_SIGNIFICANT_DIGITS = 4
 
@@ -72,6 +74,15 @@ class OutputNetcdf:
                 )
 
         self._last_date_time = None
+
+    @classmethod
+    def set_compression_threads(cls, threads: int) -> None:
+        """
+        Set the number of threads blosc uses to compress NetCDF files.
+
+        :param threads: Number of threads
+        """
+        os.environ[cls.BLOSC_THREADS_ENV] = str(threads)
 
     @property
     def out_location(self):

@@ -1,3 +1,4 @@
+import os
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -7,6 +8,7 @@ from pandas import to_datetime
 from smrf import distribute
 from smrf.data import Topo
 from smrf.framework.model_framework import SMRF
+from smrf.output.output_netcdf import OutputNetcdf
 from smrf.tests.smrf_test_case import SMRFTestCase
 from smrf.tests.smrf_test_case_lakes import SMRFTestCaseLakes
 
@@ -65,6 +67,16 @@ class TestModelFramework(SMRFTestCase):
 
         with self.assertRaises(ValueError):
             SMRF(config)
+
+    def test_blosc_threads(self):
+        config = self.base_config_copy()
+        config.cfg["system"]["threads"] = 2
+        config = cast_all_variables(config, config.mcfg)
+
+        with patch.dict(os.environ):
+            SMRF(config)
+
+            self.assertEqual(os.environ[OutputNetcdf.BLOSC_THREADS_ENV], "2")
 
     @patch("smrf.framework.model_framework.SMRF.output")
     @patch("smrf.framework.model_framework.SMRF.distribute_single_timestep")

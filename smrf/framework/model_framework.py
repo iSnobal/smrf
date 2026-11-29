@@ -116,6 +116,10 @@ class SMRF:
         for k, v in self.config["system"].items():
             setattr(self, k, v)
 
+        output_netcdf.OutputNetcdf.set_compression_threads(
+            self.config["system"]["threads"]
+        )
+
         self._setup_date_and_time()
 
         # Set timezone for albedo decay date; check for possible wrong configuration

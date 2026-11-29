@@ -80,6 +80,12 @@ class TestOutputNetCDF(SMRFTestCase):
             self.assertEqual({"compressor": "blosc_zstd", "shuffle": 1}, filters["blosc"])
             self.assertEqual(5, filters["complevel"])
 
+    def test_set_compression_threads(self):
+        with mock.patch.dict(os.environ):
+            OutputNetcdf.set_compression_threads(4)
+
+            self.assertEqual("4", os.environ[OutputNetcdf.BLOSC_THREADS_ENV])
+
     def test_netcdf_precision(self):
         self.writer.out_config["netcdf_output_precision"] = "double"
 
