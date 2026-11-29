@@ -3,13 +3,18 @@ import os
 from datetime import datetime
 from pathlib import Path
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
 import netCDF4 as nc
 import numpy as np
 
-from smrf.data import load_topo
 from smrf.utils.spatialnc import add_proj, add_proj_from_file
 from smrf.version import __version__ as SMRF_VERSION
+
+# Topo is only used for type hints. Importing it at runtime creates a circular
+# import, because load_topo uses the compression settings of this module.
+if TYPE_CHECKING:
+    from smrf.data.load_topo import Topo
 
 
 class OutputNetcdf:
@@ -34,7 +39,7 @@ class OutputNetcdf:
     LEAST_SIGNIFICANT_DIGITS = 4
 
     def __init__(
-        self, output_variables: dict, topo: load_topo.Topo, time: dict, out_config: dict
+        self, output_variables: dict, topo: Topo, time: dict, out_config: dict
     ):
         """
         Initialize the OutputNetcdf() class
