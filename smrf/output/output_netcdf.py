@@ -39,7 +39,7 @@ class OutputNetcdf:
     LEAST_SIGNIFICANT_DIGITS = 4
 
     def __init__(
-        self, output_variables: dict, topo: Topo, time: dict, out_config: dict
+        self, output_variables: dict, topo: "Topo", time: dict, out_config: dict
     ):
         """
         Initialize the OutputNetcdf() class
