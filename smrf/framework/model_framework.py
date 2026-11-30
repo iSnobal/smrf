@@ -18,7 +18,6 @@ Example:
 
 """
 
-import logging
 import os
 import random
 import sys
@@ -80,11 +79,9 @@ class SMRF:
                 "Config passed to SMRF is neither file name nor UserConfig instance"
             )
         # start logging
-        if external_logger is None:
-            logger.setup_logging(ucfg.cfg["system"])
-            self._logger = logging.getLogger(__name__)
-        else:
-            self._logger = external_logger
+        self._logger = logger.get_logger(
+            __name__, ucfg.cfg["system"], external_logger
+        )
 
         self._logger.info(ascii_art.TITLE_SM)
 

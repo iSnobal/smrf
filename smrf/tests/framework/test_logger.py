@@ -2,11 +2,14 @@ import logging
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from smrf.framework import logger
 
 # Logger names used only by these tests
 NAMES = ("smrf_logger_test_a", "smrf_logger_test_b")
+CONFIG = {"log_level": "info"}
+LOGGER_NAME = "smrf.test"
 
 
 class TestSetupLogging(unittest.TestCase):
@@ -54,3 +57,25 @@ class TestSetupLogging(unittest.TestCase):
 
         for name in NAMES:
             self.assertEqual(len(logging.getLogger(name).handlers), 1)
+
+
+class TestGetLogger(unittest.TestCase):
+    """
+    Tests for choosing between an external logger and the SMRF setup.
+    """
+
+    @patch("smrf.framework.logger.setup_logging")
+    def test_external_logger(self, mock_setup):
+        external = logging.getLogger("external")
+
+        result = logger.get_logger(LOGGER_NAME, CONFIG, external)
+
+        self.assertIs(result, external)
+        mock_setup.assert_not_called()
+
+    @patch("smrf.framework.logger.setup_logging")
+    def test_no_external_logger(self, mock_setup):
+        result = logger.get_logger(LOGGER_NAME, CONFIG)
+
+        self.assertIs(result, logging.getLogger(LOGGER_NAME))
+        mock_setup.assert_called_once_with(CONFIG)
