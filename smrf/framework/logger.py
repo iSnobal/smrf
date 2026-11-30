@@ -2,10 +2,8 @@ import logging
 import os
 import sys
 
-import coloredlogs
 
-
-FMT = '%(levelname)s:%(name)s:%(message)s'
+FMT = '[%(levelname)-7s] %(name)s: %(message)s'
 
 
 def setup_logging(config: dict) -> None:
@@ -24,11 +22,10 @@ def setup_logging(config: dict) -> None:
     log_file = config.get('log_file', None)
     if log_file is None:
         handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(coloredlogs.ColoredFormatter(fmt=FMT))
     else:
         os.makedirs(os.path.dirname(log_file), exist_ok=True)
         handler = logging.FileHandler(log_file, mode='a')
-        handler.setFormatter(logging.Formatter(FMT))
 
+    handler.setFormatter(logging.Formatter(FMT))
     smrf_logger.addHandler(handler)
     smrf_logger.setLevel(config.get('log_level', 'info').upper())
