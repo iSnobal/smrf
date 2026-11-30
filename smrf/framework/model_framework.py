@@ -61,10 +61,6 @@ class SMRF:
     def __init__(self, config, external_logger=None):
         # read the config file and store
         if isinstance(config, str):
-            if not os.path.isfile(config):
-                raise FileNotFoundError(
-                    f"Configuration file does not exist --> {config}"
-                )
             self.configFile = config
 
             # Read in the original users config
