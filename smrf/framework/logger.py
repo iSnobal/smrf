@@ -1,60 +1,67 @@
-import logging.config
+import logging
 import os
+import sys
 
-import coloredlogs
+FMT = "[%(levelname)-7s] %(name)s: %(message)s"
+
+# Logger that SMRF sets up when it is run on its own
+SMRF_LOGGER = "smrf"
 
 
-class SMRFLogger():
-    """Setup the root logger for SMRF to either the console or
-    to a file
+def setup_logging(config: dict, logger_names: tuple[str, ...] = (SMRF_LOGGER,)) -> None:
     """
+    Send the given loggers to log_file when it is set, otherwise to the console.
 
-    FMT = '%(levelname)s:%(name)s:%(message)s'
+    Parameters
+    ----------
+    config : dict
+        The system section of the user config
+    logger_names : tuple of str, optional
+        Names of the loggers to set up, which share one handler
+    """
+    log_file = config.get("log_file", None)
+    if log_file is None:
+        handler = logging.StreamHandler(sys.stdout)
+    else:
+        os.makedirs(os.path.dirname(log_file), exist_ok=True)
+        handler = logging.FileHandler(log_file, mode="a")
 
-    def __init__(self, config):
+    handler.setFormatter(logging.Formatter(FMT))
+    for name in logger_names:
+        named_logger = logging.getLogger(name)
 
-        self.log_level = config.get('log_level', 'info').upper()
-        self.log_file = config.get('log_file', None)
+        # Replace handlers from an earlier setup so output goes to this
+        # config's destination
+        for previous in named_logger.handlers[:]:
+            named_logger.removeHandler(previous)
+            previous.close()
 
-        # https://docs.python.org/3/library/logging.config.html#configuration-dictionary-schema
-        log_config = {
-            'version': 1,
-            'formatters': {
-                'standard': {
-                    'format': self.FMT
-                }
-            },
-            'handlers': {
-                'default': {
-                    'level': self.log_level,
-                    'formatter': 'standard',
-                    'class': 'logging.StreamHandler',
-                    'stream': 'ext://sys.stdout',  # Default is stderr
-                }
-            },
-            'loggers': {
-                '': {  # root logger
-                    'handlers': ['default'],
-                    'level': self.log_level,
-                    'propagate': False
-                }
-            }
-        }
+        named_logger.addHandler(handler)
+        named_logger.setLevel(config.get("log_level", "info").upper())
 
-        if self.log_file is not None:
-            os.makedirs(os.path.dirname(self.log_file), exist_ok=True)
 
-            log_config['handlers']['log_file'] = {
-                'level': self.log_level,
-                'formatter': 'standard',
-                'class': 'logging.FileHandler',
-                'filename': self.log_file,
-                'mode': 'a'
-            }
+def get_logger(
+    name: str, config: dict, external_logger: logging.Logger | None = None
+) -> logging.Logger:
+    """
+    Get the logger to use, set up from the config unless one is passed in.
 
-            log_config['loggers']['']['handlers'] = ['log_file']
+    Parameters
+    ----------
+    name : str
+        Name of the logger to return when no external logger is given
+    config : dict
+        The system section of the user config
+    external_logger : logging.Logger, optional
+        Logger from a calling program, such as AWSM
 
-        logging.config.dictConfig(log_config)
+    Returns
+    -------
+    logging.Logger
+        The external logger when given, otherwise the logger for name
+    """
+    if external_logger is not None:
+        return external_logger
 
-        if self.log_file is None:
-            coloredlogs.install(level=self.log_level, fmt=self.FMT)
+    setup_logging(config)
+    return logging.getLogger(name)

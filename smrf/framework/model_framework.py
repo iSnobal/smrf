@@ -18,8 +18,8 @@ Example:
 
 """
 
-import logging
 import os
+import random
 import sys
 from datetime import datetime
 from os.path import abspath, join
@@ -50,7 +50,7 @@ from smrf.distribute import (
 from smrf.envphys import sunang
 from smrf.framework import ascii_art, logger
 from smrf.output import output_netcdf
-from smrf.utils.utils import backup_input, date_range, getqotw, water_day
+from smrf.utils.utils import backup_input, date_range, water_day
 
 
 class SMRF:
@@ -61,10 +61,6 @@ class SMRF:
     def __init__(self, config, external_logger=None):
         # read the config file and store
         if isinstance(config, str):
-            if not os.path.isfile(config):
-                raise FileNotFoundError(
-                    f"Configuration file does not exist --> {config}"
-                )
             self.configFile = config
 
             # Read in the original users config
@@ -79,11 +75,9 @@ class SMRF:
                 "Config passed to SMRF is neither file name nor UserConfig instance"
             )
         # start logging
-        if external_logger is None:
-            self.smrf_logger = logger.SMRFLogger(ucfg.cfg["system"])
-            self._logger = logging.getLogger(__name__)
-        else:
-            self._logger = external_logger
+        self._logger = logger.get_logger(
+            __name__, ucfg.cfg["system"], external_logger
+        )
 
         self._logger.info(ascii_art.TITLE_SM)
 
@@ -114,6 +108,10 @@ class SMRF:
         # Process the system variables
         for k, v in self.config["system"].items():
             setattr(self, k, v)
+
+        output_netcdf.OutputNetcdf.set_compression_threads(
+            self.config["system"]["threads"]
+        )
 
         self._setup_date_and_time()
 
@@ -153,7 +151,9 @@ class SMRF:
 
         self.output_variables = set(self.config["output"]["variables"])
         self._logger.info(
-            "Configured output variables: \n {}".format(", ".join(self.output_variables))
+            "Configured output variables: \n {}".format(
+                ", ".join(self.output_variables)
+            )
         )
         self.output_writer = None
 
@@ -164,12 +164,24 @@ class SMRF:
         self.data = None
 
         if self.config["system"]["qotw"]:
-            self._logger.info(getqotw())
+            self._logger.info(self.getqotw())
 
-        self._logger.info(
-            f"Started SMRF --> {datetime.now(tz=self.time_zone)}"
-        )
+        self._logger.info(f"Started SMRF --> {datetime.now(tz=self.time_zone)}")
         self._logger.info(f"Number of time steps: {self.time_steps}")
+
+    @staticmethod
+    def getqotw() -> str:
+        """
+        Get a random quote of the week from the .qotw file.
+
+        Returns:
+            str: one line from the .qotw file
+        """
+        q_f = os.path.join(os.path.dirname(__file__), ".qotw")
+        with open(q_f) as f:
+            qs = f.readlines()
+        i = random.randrange(0, len(qs))
+        return qs[i]
 
     def _setup_date_and_time(self):
         self.time_zone = pytz.timezone(self.config["time"]["time_zone"])
@@ -200,10 +212,7 @@ class SMRF:
         Provide some logging info about when SMRF was closed
         """
 
-        self._logger.info(
-            f"SMRF closed --> {datetime.now(tz=self.time_zone)}"
-        )
-        logging.shutdown()
+        self._logger.info(f"SMRF closed --> {datetime.now(tz=self.time_zone)}")
 
     def load_topo(self):
         """
@@ -386,16 +395,18 @@ class SMRF:
                 self.distribute[v].initialize(self.data.metadata)
 
         # Distribute the data
-        for output_count, t in enumerate(self.date_time):
-            startTime = datetime.now(tz=self.time_zone)
+        try:
+            for output_count, t in enumerate(self.date_time):
+                startTime = datetime.now(tz=self.time_zone)
 
-            self.distribute_single_timestep(t)
-            self.output(t)
+                self.distribute_single_timestep(t)
+                self.output(t)
 
-            telapsed = datetime.now(tz=self.time_zone) - startTime
-            self._logger.debug(
-                f"{telapsed.total_seconds():.2f} seconds for time step"
-            )
+                telapsed = datetime.now(tz=self.time_zone) - startTime
+                self._logger.debug(f"{telapsed.total_seconds():.2f} seconds for time step")
+        finally:
+            # Close the output files, which writes the remaining data to disk
+            self.output_writer.close()
 
         # Close all opened source files
         for v in self.distribute:
