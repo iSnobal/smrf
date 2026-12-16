@@ -40,8 +40,12 @@ docs = [
 ]
 all = ["smrf-dev[dev,docs]"]
 
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
-where = [""]
+include = ["smrf*"]
+exclude = ["smrf.tests*"]
 
 [tool.setuptools.package-data]
 smrf = [
